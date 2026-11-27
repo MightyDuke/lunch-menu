@@ -101,19 +101,12 @@ document.addEventListener("alpine:init", () => {
                 "prompt": "select_account",
                 "response_mode": "form_post",
                 "nonce": window.crypto.randomUUID()
-            })
+            });
 
             const x = window.screen.width / 2 - width / 2;
             const y = window.screen.height / 2 - height / 2;
 
             window.open(`${url}?${parameters.toString()}`, "oauth2LoginWindow", `popup,width=${width},height=${height},screenX=${x},screenY=${y}`);
-        },
-
-        loginMicrosoft() {
-            this.openLoginWindow(
-                "https://login.microsoftonline.com/common/oauth2/v2.0/authorize", 
-                "b600e93e-c5f6-44d3-b95f-948abfb15b80"
-            );
         },
 
         loginGoogle() {
