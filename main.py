@@ -12,12 +12,12 @@ app.include_router(web_router)
 
 mcp = FastApiMCP(
     app,
-    name = "Kam na oběd MCP",
-    description = "1.2.1",
+    name = "Kam na oběd?",
+    description = "1.3.0",
     include_operations = [
         "get_available_establishments",
         "get_menu_for_establishment",
-        "get_votes_for_given_date"
+        "get_menus_for_all_establishments"
     ],
     describe_all_responses = True
 )

@@ -1,4 +1,5 @@
 from pydantic import BaseModel, RootModel
+from lunch_menu.models.menu import MenuForEstablishmentResponse
 
 class EstablishmentEntryResponse(BaseModel):
     name: str
@@ -24,3 +25,9 @@ class EstablishmentEntriesResponse(RootModel):
             }]
         }
     }
+
+class MenuForAllEstablishmentsItemResponse(EstablishmentEntryResponse):
+    menu: MenuForEstablishmentResponse | None
+
+class MenuForAllEstablishmentsResponse(RootModel):
+    root: dict[str, MenuForAllEstablishmentsItemResponse]

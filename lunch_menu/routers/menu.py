@@ -1,6 +1,7 @@
+from asyncio import TaskGroup
 from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException
-from lunch_menu.models.establishments import EstablishmentEntriesResponse
+from lunch_menu.models.establishments import EstablishmentEntriesResponse, MenuForAllEstablishmentsResponse
 from lunch_menu.models.menu import MenuForEstablishmentResponse
 from lunch_menu.services.lunch_menu import LunchMenuService
 
@@ -20,6 +21,38 @@ router = APIRouter(tags = ["Menu"])
 async def establishments(lunch_menu: Annotated[LunchMenuService, Depends()]) -> EstablishmentEntriesResponse:
     establishments = await lunch_menu.get_establishments()
     return EstablishmentEntriesResponse(establishments)
+
+@router.get(
+    "/establishments/all",
+    name = "Get All Menus",
+    description = 
+        "Get menus for all available establishments and for the whole week."
+        "Prefer this if asking for multiple menus, for example "
+        "if you wanna know menus for the entire day."
+        "Otherwise, follows the same rules as the `get_menu_for_establishment` operation. ",
+    operation_id = "get_menus_for_all_establishments"
+)
+async def all_menus(lunch_menu: Annotated[LunchMenuService, Depends()]) -> MenuForAllEstablishmentsResponse:
+    establishments = await lunch_menu.get_establishments()
+
+    async def get_menu_task(establishment: str):
+        if establishments[establishment]["linkOnly"]:
+            return None
+
+        return await lunch_menu.get_menu(establishment)
+
+    async with TaskGroup() as task_group:
+        tasks = {
+            establishment: task_group.create_task(get_menu_task(establishment))
+            for establishment 
+            in establishments.keys()
+        }
+
+    return {
+        establishment: { **info, "menu": tasks[establishment].result()}
+        for establishment, info
+        in establishments.items()
+    }
 
 @router.get(
     "/establishments/{establishment}", 
