@@ -28,18 +28,23 @@ async def establishments(lunch_menu: Annotated[LunchMenuService, Depends()]) -> 
     description = 
         "Get menus for all available establishments and for the whole week."
         "Prefer this if asking for multiple menus, for example "
-        "if you wanna know menus for the entire day."
-        "Otherwise, follows the same rules as the `get_menu_for_establishment` operation. ",
+        "if you want to know menus for the entire day."
+        "Otherwise, follow the same rules as for the `get_menu_for_establishment` operation. "
+        "The menu returned is always null for establishments where `linkOnly` is true. "
+        "If it's false and the menu is null, it means an error has occured.",
     operation_id = "get_menus_for_all_establishments"
 )
-async def all_menus(lunch_menu: Annotated[LunchMenuService, Depends()]) -> MenuForAllEstablishmentsResponse:
+async def all_establishments(lunch_menu: Annotated[LunchMenuService, Depends()]) -> MenuForAllEstablishmentsResponse:
     establishments = await lunch_menu.get_establishments()
 
     async def get_menu_task(establishment: str):
         if establishments[establishment]["linkOnly"]:
             return None
 
-        return await lunch_menu.get_menu(establishment)
+        try:
+            return await lunch_menu.get_menu(establishment)
+        except:
+            return None
 
     async with TaskGroup() as task_group:
         tasks = {
