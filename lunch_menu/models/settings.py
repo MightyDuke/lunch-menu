@@ -1,9 +1,8 @@
 from functools import cache
-from fastapi_singleton import singleton
 from pydantic_settings import BaseSettings
 
 class Settings(BaseSettings):
-    establishments: list[str] = []
+    enabled_establishments: list[str] | None = None
     establishments_module: str = "lunch_menu.establishments"
     redis_url: str = "redis://localhost"
     cache_expiration: int = 600
@@ -12,7 +11,6 @@ class Settings(BaseSettings):
     user_agent: str | None = None
     oauth2_clients: dict[str, str] = {}
 
-@singleton
 @cache
 def get_settings():
     return Settings()

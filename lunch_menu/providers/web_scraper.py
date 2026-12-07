@@ -1,12 +1,12 @@
 from bs4 import BeautifulSoup
-from lunch_menu.services.http_client import HttpClientService
-from lunch_menu.services.redis_client import RedisClientService
+from lunch_menu.services.http_client import HttpClient
+from lunch_menu.services.redis_client import RedisClient
 from lunch_menu.providers.base import AddMenuItemCallback, MenuProvider
 
 class WebScraperProvider(MenuProvider):
     fetch_url: str
 
-    def __init__(self, *, http_client: HttpClientService, redis_client: RedisClientService, expiration: int, **kwargs):
+    def __init__(self, *, http_client: HttpClient, redis_client: RedisClient, expiration: int, **kwargs):
         super().__init__(**kwargs)
 
         self.http_client = http_client

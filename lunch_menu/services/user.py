@@ -4,18 +4,17 @@ from hashlib import shake_256
 from base64 import urlsafe_b64encode
 from fastapi import Depends, HTTPException
 from fastapi import status
-from fastapi_singleton import singleton
 from federatedidentity import Issuer, verify_id_token
 from federatedidentity.exceptions import FederatedIdentityError
-from lunch_menu.models.settings import Settings, get_settings
-from lunch_menu.services.logger import LoggerService
-from lunch_menu.services.redis_client import RedisClientService
+from lunch_menu.models.settings import Settings
+from lunch_menu.services.logger import Logger
+from lunch_menu.services.redis_client import RedisClient
 
-def discover_issuers(allowed_issuers: list[str]) -> dict[str, Issuer]:
+async def discover_issuers(allowed_issuers: list[str]) -> dict[str, Issuer]:
     result = []
 
     for issuer_url in allowed_issuers:
-        result.append(Issuer.from_discovery(issuer_url))
+        result.append(await Issuer.async_from_discovery(issuer_url))
 
     return result
 
@@ -23,23 +22,19 @@ def hash_user_id(iss: str, sub: str, *, digest_length: int = 30):
     digest = shake_256(f"{iss}:{sub}".encode()).digest(digest_length)
     return urlsafe_b64encode(digest).decode()
 
-@singleton
 class UserService:
     user_profile_expiration = 2_628_000
 
-    def __init__(
-        self, 
-        settings: Annotated[Settings, Depends(get_settings)],
-        redis_client: Annotated[RedisClientService, Depends(RedisClientService)], 
-        logger: Annotated[LoggerService, Depends(LoggerService)]
-    ):
-        self.issuers = discover_issuers(settings.oauth2_clients.keys())
-        self.redis_client = redis_client
+    @classmethod
+    async def initialize(self, settings: Settings, logger: Logger):
+        self.issuers = await discover_issuers(settings.oauth2_clients.keys())
+        self.valid_audiences = settings.oauth2_clients.values()
+        self.session_expiration = settings.session_expiration
 
         logger.info(f"Discovered {len(self.issuers)} issuers: {str.join(", ", (issuser.name for issuser in self.issuers))}")
 
-        self.valid_audiences = settings.oauth2_clients.values()
-        self.session_expiration = settings.session_expiration
+    def __init__(self, redis_client: Annotated[RedisClient, Depends(RedisClient)]):
+        self.redis_client = redis_client
 
     async def create_session(self, id_token: str) -> str:
         try:
@@ -55,8 +50,10 @@ class UserService:
         user_id = hash_user_id(claims["iss"], claims["sub"])
         token = token_urlsafe(30)
 
-        await self.redis_client.set(f"session:{token}", user_id, expiration = self.session_expiration)
-        await self.redis_client.hset("users", user_id, user, expiration = self.user_profile_expiration)
+        await self.redis_client.set_and_hash_set(
+            f"session:{token}", user_id, self.session_expiration,
+            "users", user_id, user, self.user_profile_expiration
+        )
 
         return token
 
@@ -74,7 +71,7 @@ class UserService:
         if user_id is None:
             raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid session token")
 
-        user = await self.redis_client.hget("users", user_id, expiration = self.user_profile_expiration)
+        user = await self.redis_client.hash_get("users", user_id, expiration = self.user_profile_expiration)
 
         if user is None:
             raise HTTPException(status.HTTP_400_BAD_REQUEST, "Invalid user")

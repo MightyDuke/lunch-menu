@@ -1,18 +1,12 @@
 from typing import Annotated
 from fastapi import Depends
 from bs4 import BeautifulSoup
-from fastapi_singleton import singleton
 from httpx import AsyncClient
 from lunch_menu.models.settings import Settings, get_settings
-from lunch_menu.services.logger import LoggerService
+from lunch_menu.services.logger import Logger
 
-@singleton
-class HttpClientService:
-    def __init__(
-        self, 
-        settings: Annotated[Settings, Depends(get_settings)],
-        logger: Annotated[LoggerService, Depends(LoggerService)]
-    ):
+class HttpClient:
+    def __init__(self, settings: Annotated[Settings, Depends(get_settings)], logger: Annotated[Logger, Depends()]):
         self.settings = settings
         self.timeout = self.settings.http_timeout
         self.logger = logger

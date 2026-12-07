@@ -1,19 +1,25 @@
 import json
-from typing import Annotated, Any
-from fastapi import Depends
-from fastapi_singleton import singleton
+from typing import Any
 from redis.asyncio import Redis
-from lunch_menu.models.settings import Settings, get_settings
-from lunch_menu.services.logger import LoggerService
+from lunch_menu.models.settings import Settings
+from lunch_menu.services.logger import Logger
 
 serialize = lambda value: json.dumps(value, ensure_ascii = False)
 deserialize = lambda value: json.loads(value)
 
-@singleton
-class RedisClientService:
-    def __init__(self, settings: Annotated[Settings, Depends(get_settings)], logger: Annotated[LoggerService, Depends(LoggerService)]):
-        self.client =  Redis.from_url(settings.redis_url)
+class RedisClient:
+    @classmethod
+    async def initialize(self, settings: Settings, logger: Logger):
+        self.client = Redis.from_url(settings.redis_url)
+        
+        if not await self.client.ping():
+            raise ConnectionError("Failed to connect to redis")
+        
         logger.info(f"Using redis at \"{settings.redis_url}\"")
+
+    @classmethod
+    async def close(self):
+        await self.client.aclose()
 
     async def get(self, key: str, *, expiration: int | None = None) -> Any:
         if expiration is None:
@@ -31,7 +37,7 @@ class RedisClientService:
 
         await self.client.set(key, value, ex = expiration)
     
-    async def hget(self, key: str, field: str, *, expiration: int | None = None) -> Any | None:
+    async def hash_get(self, key: str, field: str, *, expiration: int | None = None) -> Any | None:
         if expiration is None:
             value = await self.client.hget(key, field)
         else:
@@ -43,7 +49,7 @@ class RedisClientService:
 
         return value
 
-    async def hset(self, key: str, field: str, value: Any, *, expiration: int | None = None):
+    async def hash_set(self, key: str, field: str, value: Any, *, expiration: int | None = None):
         value = serialize(value)
 
         if expiration is None:
@@ -51,7 +57,17 @@ class RedisClientService:
         else:
             await self.client.hsetex(key, field, value, ex = expiration)
 
-    async def hgetall(self, key: str) -> Any:
+    async def set_and_hash_set(self, set_key: str, set_value: Any, set_expiration: int, hash_set_key: str, hash_set_field: str, hash_set_value: Any, hash_set_expiration: int):
+        async with self.client.pipeline() as pipeline:
+            set_value = serialize(set_value)
+            hash_set_value = serialize(hash_set_value)
+
+            await pipeline.set(set_key, set_value, ex = set_expiration)
+            await pipeline.hsetex(hash_set_key, hash_set_field, hash_set_value, ex = hash_set_expiration)
+
+            await pipeline.execute()
+
+    async def hash_get_all(self, key: str) -> Any:
         value = await self.client.hgetall(key)
         result = {}
 
@@ -61,7 +77,7 @@ class RedisClientService:
 
         return result
 
-    async def hgetallm(self, *keys: str) -> list[dict]:
+    async def hash_get_all_multiple(self, *keys: str) -> list[dict]:
         async with self.client.pipeline() as pipeline:
             for key in keys:
                 await pipeline.hgetall(key)
@@ -86,7 +102,7 @@ class RedisClientService:
     async def delete(self, key: str) -> bool:
         return await self.client.delete(key) > 0
 
-    async def hdel(self, key: str, field: str) -> bool:
+    async def hash_delete(self, key: str, field: str) -> bool:
         value = await self.client.hdel(key, field)
         return value > 0
 
