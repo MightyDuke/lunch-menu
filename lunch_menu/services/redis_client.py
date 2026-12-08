@@ -1,3 +1,4 @@
+from datetime import datetime
 import json
 from typing import Any
 from redis.asyncio import Redis
@@ -50,13 +51,19 @@ class RedisClient:
 
         return value
 
-    async def hash_set(self, key: str, field: str, value: Any, *, expiration: int | None = None):
+    async def hash_set(self, key: str, field: str, value: Any, *, expiration: int | None = None, absolute_expiration: datetime | None = None):
+        if expiration is not None and absolute_expiration is not None:
+            raise ValueError("Both expiration and absolute_expiration cannot be provided at the same time")
+
         value = serialize(value)
 
-        if expiration is None:
+        if expiration is None and absolute_expiration is None:
             await self.client.hset(key, field, value)
         else:
-            await self.client.hsetex(key, field, value, ex = expiration)
+            if expiration is not None:
+                await self.client.hsetex(key, field, value, ex = expiration)
+            elif absolute_expiration is not None:
+                await self.client.hsetex(key, field, value, exat = int(absolute_expiration.timestamp()))
 
     async def set_and_hash_set(self, set_key: str, set_value: Any, set_expiration: int, hash_set_key: str, hash_set_field: str, hash_set_value: Any, hash_set_expiration: int):
         async with self.client.pipeline() as pipeline:

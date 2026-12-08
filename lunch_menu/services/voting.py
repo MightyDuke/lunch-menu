@@ -1,11 +1,9 @@
 from typing import Annotated, AsyncGenerator
 from fastapi import Depends
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from lunch_menu.services.redis_client import RedisClient
 
 class VotingService:
-    vote_expiration = 604_800
-
     def __init__(self, redis_client: Annotated[RedisClient, Depends()]):
         self.redis_client = redis_client
 
@@ -39,10 +37,12 @@ class VotingService:
         vote_exists = await self.redis_client.hash_delete("votes", field)
 
         if not vote_exists:
-            now = datetime.now().isoformat()
-            await self.redis_client.hash_set("votes", field, now, expiration = self.vote_expiration)
+            now = datetime.now()
+            end_of_week = now.replace(hour = 0, minute = 0, second = 0, microsecond = 0) + timedelta(days = 7 - now.weekday())
 
-        votes = await self.get_votes(target_date = str(date))
+            await self.redis_client.hash_set("votes", field, now.isoformat(), absolute_expiration = end_of_week)
+
+        votes = await self.get_votes(target_date = date)
         await self.redis_client.publish("votes", votes)
 
     async def listen(self) -> AsyncGenerator[dict]:
