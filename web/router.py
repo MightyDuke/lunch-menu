@@ -9,7 +9,7 @@ router = APIRouter(include_in_schema = False)
 dist_path = Path("web/dist/")
 src_path = Path("web/src/")
 
-router.frontend("/static", directory = dist_path if dist_path.exists() else src_path, fallback = "404.html")
+router.frontend("/", directory = dist_path if dist_path.exists() else src_path, fallback = "404.html")
 
 @router.post("/auth", response_class = HTMLResponse)
 async def auth_post(id_token: Annotated[str | None, Form()] = None):

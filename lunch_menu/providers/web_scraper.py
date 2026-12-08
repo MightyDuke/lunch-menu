@@ -21,7 +21,7 @@ class WebScraperProvider(MenuProvider):
         menu = await self.redis_client.get(cache_key)
 
         if menu is None:
-            async with self.redis_client.lock(cache_key, timeout = self.http_client.timeout):
+            async with self.redis_client.lock(cache_key, timeout = 30):
                 menu = await self.redis_client.get(cache_key)
 
                 if menu is None:

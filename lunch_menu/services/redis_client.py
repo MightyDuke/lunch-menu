@@ -20,6 +20,7 @@ class RedisClient:
     @classmethod
     async def close(self):
         await self.client.aclose()
+        del self.client
 
     async def get(self, key: str, *, expiration: int | None = None) -> Any:
         if expiration is None:

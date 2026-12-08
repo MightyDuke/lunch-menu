@@ -2,30 +2,31 @@ from typing import Annotated
 from fastapi import Depends
 from bs4 import BeautifulSoup
 from httpx import AsyncClient
-from lunch_menu.models.settings import Settings, get_settings
+from lunch_menu.models.settings import Settings
 from lunch_menu.services.logger import Logger
 
 class HttpClient:
-    def __init__(self, settings: Annotated[Settings, Depends(get_settings)], logger: Annotated[Logger, Depends()]):
-        self.settings = settings
-        self.timeout = self.settings.http_timeout
-        self.logger = logger
-
-    def create_client(self):
+    @classmethod
+    async def initialize(self, settings: Settings, logger: Logger):
         headers = {}
 
-        if self.settings.user_agent is not None:
-            headers["User-agent"] = self.settings.user_agent
+        if settings.user_agent is not None:
+            headers["User-agent"] = settings.user_agent
 
-        return AsyncClient(http2 = True, timeout = self.timeout, headers = headers)
+        self.client = AsyncClient(http2 = True, timeout = settings.http_timeout, headers = headers)
+
+    @classmethod
+    async def close(self):
+        await self.client.aclose()
+        del self.client
+
+    def __init__(self, logger: Annotated[Logger, Depends()]):
+        self.logger = logger
 
     async def fetch(self, url: str) -> BeautifulSoup:
-        client = self.create_client()
+        self.logger.info(f"fetch {url}")
 
-        async with client:
-            self.logger.info(f"fetch {url}")
-
-            response = await client.get(url)
-            soup = BeautifulSoup(response.text, features = "lxml")
+        response = await self.client.get(url)
+        soup = BeautifulSoup(response.text, features = "lxml")
 
         return soup
