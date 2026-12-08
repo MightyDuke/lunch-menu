@@ -5,7 +5,10 @@ from fastapi_mcp_router import MCPRouter
 from lunch_menu.models.establishments import MenuForAllEstablishmentsResponse
 from lunch_menu.services.lunch_menu import LunchMenuService
 
-router = MCPRouter()
+async def accept_all(*args, **kwargs) -> bool:
+    return True
+
+router = MCPRouter(auth_validator = accept_all)
 
 @router.tool(    
     name = "Get menus for all establishments",
