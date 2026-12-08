@@ -1,5 +1,5 @@
-from datetime import datetime
 import json
+from datetime import datetime
 from typing import Any
 from redis.asyncio import Redis
 from lunch_menu.models.settings import Settings
@@ -16,7 +16,7 @@ class RedisClient:
         if not await self.client.ping():
             raise ConnectionError("Failed to connect to redis")
         
-        logger.info(f"Using redis at \"{settings.redis_url}\"")
+        logger.info(f"Using redis: \"{settings.redis_url}\"")
 
     @classmethod
     async def close(self):
@@ -63,7 +63,7 @@ class RedisClient:
             if expiration is not None:
                 await self.client.hsetex(key, field, value, ex = expiration)
             elif absolute_expiration is not None:
-                await self.client.hsetex(key, field, value, exat = int(absolute_expiration.timestamp()))
+                await self.client.hsetex(key, field, value, exat = absolute_expiration)
 
     async def set_and_hash_set(self, set_key: str, set_value: Any, set_expiration: int, hash_set_key: str, hash_set_field: str, hash_set_value: Any, hash_set_expiration: int):
         async with self.client.pipeline() as pipeline:
@@ -116,7 +116,6 @@ class RedisClient:
 
     async def publish(self, channel: str, message: Any):
         message = serialize(message)
-
         await self.client.publish(channel, message)
 
     def lock(self, key: str, *, timeout: int = 60):

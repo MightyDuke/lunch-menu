@@ -28,7 +28,7 @@ class UserService:
     @classmethod
     async def initialize(self, settings: Settings, logger: Logger):
         self.issuers = await discover_issuers(settings.oauth2_clients.keys())
-        self.valid_audiences = settings.oauth2_clients.values()
+        self.audiences = settings.oauth2_clients.values()
         self.session_expiration = settings.session_expiration
 
         logger.info(f"Discovered {len(self.issuers)} issuers: {str.join(", ", (issuser.name for issuser in self.issuers))}")
@@ -38,7 +38,7 @@ class UserService:
 
     async def create_session(self, id_token: str) -> str:
         try:
-            claims = verify_id_token(id_token, valid_issuers = self.issuers, valid_audiences = self.valid_audiences)
+            claims = verify_id_token(id_token, valid_issuers = self.issuers, valid_audiences = self.audiences)
         except FederatedIdentityError:
             raise HTTPException(status.HTTP_400_BAD_REQUEST, "Failed to validate id token")
 
