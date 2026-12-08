@@ -13,7 +13,6 @@ async def accept_all(request: Request, api_key: str | None, bearer_token: str | 
 router = MCPRouter(auth_validator = accept_all)
 
 @router.tool(    
-    title = "Get menus",
     description = 
         "Get lunch menus for all available establishments and for the whole week. "
         "The `name` property represents the pretty name of the establishment and should be prefered. "
@@ -48,7 +47,6 @@ async def get_menus_for_all_establishments(lunch_menu: Annotated[LunchMenuServic
     }
 
 @router.tool(
-    title = "Get votes",
     description = 
         "The website allows people to vote for establishments. This tool returns "
         "all voting data, read-only. Only use this tool if the user asks for voting data."
