@@ -13,9 +13,12 @@ async def accept_all(request: Request, api_key: str | None, bearer_token: str | 
 router = MCPRouter(auth_validator = accept_all)
 
 @router.tool(    
+    title = "Get menus",
     description = 
         "Get lunch menus for all available establishments and for the whole week. "
         "The `name` property represents the pretty name of the establishment and should be prefered. "
+        "All dates are in the ISO format. "
+        "If the date property is `week` that means the menu items are for the whole week. "
         "The `linkOnly` property means the menu isn't available via this tool. "
         "The `menu` property is always null for establishments where `linkOnly` is true. "
         "If the `linkOnly` property is false and the menu is null, it means an error has occured "
@@ -47,9 +50,10 @@ async def get_menus_for_all_establishments(lunch_menu: Annotated[LunchMenuServic
     }
 
 @router.tool(
+    title = "Get votes",
     description = 
         "The website allows people to vote for establishments. This tool returns "
-        "all voting data, read-only. Only use this tool if the user asks for voting data."
+        "all voting data, read-only. Only use this tool if the user asks for voting data. "
 )
 async def get_votes(voting_service: Annotated[VotingService, Depends()]) -> VoteResponse:
     votes = await voting_service.get_votes()
