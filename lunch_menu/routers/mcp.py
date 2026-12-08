@@ -48,7 +48,7 @@ async def get_menus_for_all_establishments(lunch_menu: Annotated[LunchMenuServic
     }
 
 @router.tool(
-    name = "Get votes",
+    title = "Get votes",
     description = 
         "The website allows people to vote for establishments. This tool returns "
         "all voting data, read-only. Only use this tool if the user asks for voting data."
