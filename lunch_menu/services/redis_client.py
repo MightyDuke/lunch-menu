@@ -13,8 +13,10 @@ class RedisClient:
     async def initialize(self, settings: Settings, logger: Logger):
         self.client = Redis.from_url(settings.redis_url)
         
-        if not await self.client.ping():
-            raise ConnectionError("Failed to connect to redis")
+        try:
+            await self.client.ping()
+        except:
+            raise ConnectionError(f"Failed to connect to redis, url: {settings.redis_url}")
         
         logger.info(f"Using redis: \"{settings.redis_url}\"")
 
